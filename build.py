@@ -545,7 +545,13 @@ def main():
         robots += f"Sitemap: {site}/sitemap.xml\n"
         today = date.today().isoformat()
         # 하위 페이지는 공개일·검토일 중 늦은 날을 수정일로 씁니다 (없으면 빌드한 날)
-        urls = [(f"{site}/", today)] + [(f"{site}/{pg['slug']}/", last_modified(pg) or today)
+        # 질환 첫 페이지(이명·어지럼증 등)는 아래 칼럼이 새로 붙거나 고쳐질 때마다 목록이 바뀌므로,
+        # 하위 칼럼 가운데 가장 늦은 날도 함께 봅니다
+        def page_lastmod(pg):
+            dates = [last_modified(pg)] + [last_modified(c) for c in cfg.get("pages", [])
+                                           if c.get("parent") == pg["slug"]]
+            return max(d for d in dates if d) if any(dates) else ""
+        urls = [(f"{site}/", today)] + [(f"{site}/{pg['slug']}/", page_lastmod(pg) or today)
                                         for pg in cfg.get("pages", [])]
         # 그림 설명서(src/standalone, 자체 디자인 페이지)도 검색에 올립니다
         urls += [(f"{site}/{g}/", today) for g in ("peripheral-neuropathy/guide",)]
