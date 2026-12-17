@@ -163,6 +163,16 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .case-tags span { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--green-soft); color: var(--green); }
 .case-more { display: flex; margin-top: 16px; }
 
+/* 치료 사례 모음 (/cases/) */
+.case-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
+.case-jump a { font-size: 14px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-decoration: none; }
+.case-jump a:hover, .case-jump a:focus-visible { background: var(--green-soft); color: var(--green); }
+.case-text { min-height: 132px; }
+.case-tags .case-who { background: #f1f1ef; color: var(--ink-sub); }
+.case-more-link { margin: 14px 0 0; font-size: 15px; }
+.case-note { margin-top: 32px; }
+.case-more-link a { color: var(--green); font-weight: 700; text-decoration: none; }
+
 /* ⑦ 진료시간 · 오시는 길 */
 .visit-card { padding: 22px 20px; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 12px; }
 .visit-card .btn-row { margin-top: 14px; }
