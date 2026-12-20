@@ -9,6 +9,7 @@ import shutil
 import sys
 from datetime import date
 from html import escape
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote
 
@@ -410,12 +411,15 @@ def page_jsonld(cfg, pg, url):
 
 
 def render_llms(cfg):
-    """AI 검색용 /llms.txt. 새 문장은 만들지 않고 설정·페이지에 이미 있는 문구만 모읍니다."""
+    """AI 검색용 /llms.txt. 새 문장은 만들지 않고 설정·페이지에 이미 있는 문구만 모읍니다.
+    사람에게 보이는 홈페이지와 같은 내용만 담습니다 (숨김 글·AI에만 다른 내용 금지)."""
     site = cfg.get("siteUrl", "").rstrip("/")
     pages = cfg.get("pages", [])
     by_slug = {p["slug"]: p for p in pages}
     d = cfg["director"]
-    lines = [f"# {cfg['name']}", "", f"> {cfg['home']['description']}", "", "## 기본 정보", ""]
+    lines = [f"# {cfg['name']}", "", f"> {cfg['home']['description']}", "",
+             f"마지막 갱신: {date.today().isoformat()} · 각 페이지 본문 전체: {site}/llms-full.txt", "",
+             "## 기본 정보", ""]
     loc = cfg["address"]["full"] + (f" ({cfg['locationNote']})" if cfg.get("locationNote") else "")
     lines += [f"- 위치: {loc}", f"- 전화: {cfg['phone']}",
               f"- 대표원장: {d['name']} ({cfg['careerStartYear']}년부터 이명 진료)"]
@@ -426,25 +430,138 @@ def render_llms(cfg):
     for b in cfg["booking"].values():
         if b.get("url"):
             lines.append(f"- 네이버 예약 · {b['title']}: {b['url']}")
+    channels = [("네이버 블로그", cfg.get("blogUrl")), ("유튜브", cfg.get("youtubeUrl")),
+                ("인스타그램", cfg.get("instagramUrl")), ("네이버 지도", cfg.get("naverPlaceUrl")),
+                ("구글 지도", cfg.get("googleMapsUrl"))]
+    lines += [f"- {n}: {u}" for n, u in channels if u]
+    if d.get("columnBio") or d.get("memberOf"):
+        lines += ["", "## 대표원장 약력", ""]
+        lines += [f"- {b}" for b in d.get("columnBio", [])]
+        if d.get("memberOf"):
+            lines.append("- 소속 학회: " + ", ".join(d["memberOf"]))
     lines += ["", "## 중점 진료 분야", ""]
     for f in cfg.get("fields", []):
         pg = by_slug.get(f.get("page"))
         if pg:
             lines.append(f"- [{f['name']}]({site}/{pg['slug']}/): {pg['description']}")
+    faq = by_slug.get("faq", {}).get("faq", [])
+    if faq:
+        # 답 전문은 llms-full.txt에 있으므로 여기서는 질문과 주소만 둡니다 (llms.txt는 짧은 목차 용도)
+        lines += ["", "## 자주 묻는 질문", ""]
+        lines += [f"- [{q['q']}]({site}/faq/)" for q in faq]
+    lines += ["", "## 안내", ""]
+    for slug in ("director", "faq", "npay"):
+        pg = by_slug.get(slug)
+        if pg:
+            lines.append(f"- [{pg['h1']}]({site}/{slug}/): {pg['description']}")
     cols = site_columns(cfg)
     if cols:
-        lines += ["", "## 칼럼", ""]
+        # llms.txt 규격: 'Optional' 절은 짧은 맥락이 필요할 때 건너뛰어도 되는 부분
+        lines += ["", "## Optional", "", "질환별 원장 칼럼입니다.", ""]
         for f in cfg.get("fields", []):
             for c in [c for c in cols if c["parent"] == f.get("page")]:
                 lines.append(f"- [{c['h1']}]({site}/{c['slug']}/) ({f['name']}): {c['description']}")
         for c in [c for c in cols if c["parent"] == "faq"]:
             lines.append(f"- [{c['h1']}]({site}/{c['slug']}/) (한약 치료): {c['description']}")
-    lines += ["", "## 안내", ""]
-    for slug in ("director", "faq"):
-        pg = by_slug.get(slug)
-        if pg:
-            lines.append(f"- [{pg['h1']}]({site}/{slug}/): {pg['description']}")
     return "\n".join(lines) + "\n"
+
+
+class _MainText(HTMLParser):
+    """완성된 페이지의 <main> 본문을 사람이 보는 순서 그대로 글로 옮깁니다 (예약 안내 반복 블록은 뺌)."""
+    BLOCK = {"h1": "# ", "h2": "## ", "h3": "### ", "h4": "#### ", "p": "", "li": "- ",
+             "dt": "", "dd": "", "summary": "### ", "figcaption": "", "tr": "", "blockquote": "> "}
+    SKIP = {"script", "style", "button", "form", "svg", "nav"}
+
+    def __init__(self):
+        super().__init__()
+        self.lines, self.buf, self.prefix = [], [], ""
+        self.in_main = self.skip = self.cta = 0
+        self.stack = []
+
+    def flush(self):
+        text = " ".join("".join(self.buf).split())
+        if text:
+            self.lines.append(self.prefix + text)
+        self.buf, self.prefix = [], ""
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "main":
+            self.in_main = 1
+        if not self.in_main:
+            return
+        if tag in ("section", "div", "aside") :
+            hit = "page-cta" in (a.get("class") or "")
+            self.stack.append(hit)
+            self.cta += hit
+        if tag in self.SKIP:
+            self.skip += 1
+        if tag in self.BLOCK:
+            self.flush()
+            self.prefix = self.BLOCK[tag]
+        elif tag in ("td", "th") and self.buf:
+            self.buf.append(" | ")
+        elif tag == "br":
+            self.buf.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag == "main":
+            self.flush()
+            self.in_main = 0
+        if not self.in_main:
+            return
+        if tag in ("section", "div", "aside") and self.stack:
+            self.cta -= self.stack.pop()
+        if tag in self.SKIP and self.skip:
+            self.skip -= 1
+        if tag in self.BLOCK:
+            self.flush()
+
+    def handle_data(self, data):
+        if self.in_main and not self.skip and not self.cta:
+            self.buf.append(data)
+
+
+def main_text(html):
+    p = _MainText()
+    p.feed(html)
+    # 칼럼 목록 묶음은 llms.txt에 제목·요약이 있으므로 본문 파일에서는 뺍니다
+    list_heads = ("이 질환 칼럼", "관련 글 (원장 칼럼)", "원장 칼럼 · 상담일지", "한약 치료 칼럼")
+    out, skip_level = [], 0
+    for line in p.lines:
+        m = re.match(r"(#+) (.*)", line)
+        if m:
+            level = len(m.group(1))
+            if skip_level and level <= skip_level:
+                skip_level = 0
+            if m.group(2) in list_heads:
+                skip_level = level
+        if skip_level:
+            continue
+        # 영어 장식 머리말(Departments 등)과 '자세히 보기 ›' 같은 버튼 글은 뺍니다
+        if re.fullmatch(r"[A-Za-z &'·-]+", line) or re.fullmatch(r"(- )?(자세히 보기|더 보기|전체 보기)\s*›?", line):
+            continue
+        if line.startswith("#") and out:
+            out.append("")
+        out.append(line)
+        if line.startswith("#"):
+            out.append("")
+    return "\n".join(out).strip()
+
+
+def render_llms_full(cfg, outputs):
+    """AI 검색용 /llms-full.txt. 홈·중점 질환·원장 소개·FAQ·비용 안내 페이지의 본문을 화면 그대로 옮깁니다."""
+    site = cfg.get("siteUrl", "").rstrip("/")
+    parts = [f"# {cfg['name']} 주요 페이지 본문", "",
+             f"> 홈페이지 {site}/ 에 사람이 보는 내용과 같은 글입니다. 목록과 칼럼 요약은 {site}/llms.txt 에 있습니다.", ""]
+    # 잘려 읽힐 수 있어 자주 묻는 내용부터 둡니다: 홈 → FAQ → 중점 질환 → 원장 소개 → 비용
+    slugs = ["", "faq"] + [f["page"] for f in cfg.get("fields", []) if f.get("page")] + ["director", "npay"]
+    for slug in slugs:
+        html = outputs.get(f"{slug}/index.html" if slug else "index.html")
+        if not html:
+            continue
+        parts += ["", "---", "", f"출처: {site}/{slug + '/' if slug else ''}", "", main_text(html)]
+    return "\n".join(parts) + "\n"
 
 
 def fill(template, ctx):
@@ -565,9 +682,12 @@ def main():
     (DIST / "robots.txt").write_text(robots, encoding="utf-8")
     llms = render_llms(cfg)
     (DIST / "llms.txt").write_text(llms, encoding="utf-8")
+    llms_full = render_llms_full(cfg, outputs)
+    (DIST / "llms-full.txt").write_text(llms_full, encoding="utf-8")
     outputs["llms.txt"] = llms  # 아래 표현 검사에 함께 넣습니다
+    outputs["llms-full.txt"] = llms_full
 
-    print(f"dist/ 생성 완료 (페이지 {len(outputs) - 1}개 + llms.txt)")
+    print(f"dist/ 생성 완료 (페이지 {len(outputs) - 2}개 + llms.txt·llms-full.txt)")
     pending = [k for k, v in [("중점 질환 초진 예약 링크", cfg["booking"]["herbalFirstVisit"]["url"]),
                               ("일반 진료 예약 링크", cfg["booking"]["general"]["url"]),
                               ("카카오톡 링크", cfg.get("kakaoUrl")),
