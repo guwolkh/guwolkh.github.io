@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>치료후기 관리 - 구월경희한의원</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--green:#1f4d3a;--ink:#1d2320;--sub:#4f5a55;--line:#dde3df;--soft:#eef4f0;--warn:#b4513d}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);background:#f6f8f7;font-size:15px;line-height:1.55;word-break:keep-all}
+main{max-width:980px;margin:0 auto;padding:18px}
+h1{font-size:22px;margin:4px 0 14px}
+h2{font-size:18px;margin:22px 0 10px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:700;font-size:13.5px;margin:10px 0 4px}
+input[type=text],input[type=email],input[type=password],input[type=date],select,textarea{width:100%;font:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px}
+textarea{min-height:110px}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+button{font:inherit;font-weight:700;border-radius:8px;padding:7px 14px;cursor:pointer;border:1.5px solid var(--green);background:#fff;color:var(--green)}
+button.main{background:var(--green);color:#fff}
+button.del{border-color:var(--warn);color:var(--warn)}
+.msg{color:var(--warn);margin-top:8px;min-height:1em}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top;font-size:14px}
+th{background:var(--soft)}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.thumbs img{height:90px;border:1px solid var(--line);border-radius:6px}
+.small{font-size:13px;color:var(--sub)}
+.top{display:flex;gap:10px;align-items:center}
+.top .sp{margin-left:auto}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>치료후기 관리</h1><span class="sp small" id="me"></span><button id="out" hidden>로그아웃</button></div>
+
+<section class="box" id="login" hidden>
+  <p class="small">관리자 계정(Firebase 콘솔에서 만든 이메일 계정)으로 들어옵니다.</p>
+  <form id="lf">
+    <label>이메일</label><input type="email" id="em" required autocomplete="username">
+    <label>비밀번호</label><input type="password" id="pw" required autocomplete="current-password">
+    <p><button class="main">들어가기</button></p>
+    <p class="msg" id="lmsg"></p>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <section class="box">
+    <h2 style="margin-top:0" id="ftitle">후기 새로 올리기</h2>
+    <form id="ef">
+      <input type="hidden" id="rid">
+      <div class="row">
+        <div><label>질환 분류</label><select id="cat"></select></div>
+        <div><label>날짜</label><input type="date" id="date" required></div>
+        <div><label>공개</label><select id="pub"><option value="1">공개</option><option value="0">숨김</option></select></div>
+      </div>
+      <label>제목</label><input type="text" id="title" required placeholder="예: 70대 · 이명과 불면">
+      <label>원장 설명 (문단은 빈 줄로 나눕니다)</label><textarea id="summary"></textarea>
+      <label>환자분 글 옮겨 적기 (선택)</label><textarea id="quote" style="min-height:70px"></textarea>
+      <label>블로그 글 주소 (선택)</label><input type="text" id="blog" placeholder="https://blog.naver.com/guwolkh1/...">
+      <label>자필 후기 사진 (여러 장 가능, 고르면 기존 사진을 바꿉니다. 성함은 먼저 가려 주세요)</label>
+      <input type="file" id="files" accept="image/*" multiple>
+      <div class="thumbs" id="thumbs"></div>
+      <p><button class="main" id="save">저장</button> <button type="button" id="reset">새로 쓰기</button></p>
+      <p class="msg" id="emsg"></p>
+    </form>
+  </section>
+
+  <h2>올린 후기 <span class="small" id="cnt"></span></h2>
+  <table><thead><tr><th>날짜</th><th>분류</th><th>제목</th><th>사진</th><th>공개</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+
+  <h2>한꺼번에 불러오기</h2>
+  <section class="box">
+    <p class="small">준비해 드린 JSON 파일(예: 블로그 자필후기 목록)을 고르면 같은 id는 덮어쓰고 새 id는 추가합니다. 사진은 들어가지 않습니다.</p>
+    <input type="file" id="json" accept=".json,application/json"> <button type="button" id="imp">불러오기</button>
+    <p class="msg" id="imsg"></p>
+  </section>
+
+  <h2>가입한 회원 <span class="small" id="mcnt"></span></h2>
+  <table><thead><tr><th>이름</th><th>가입일</th></tr></thead><tbody id="members"></tbody></table>
+</div>
+</main>
+
+<script type="module">
+import { CATEGORIES, catLabel, setup, esc } from '../common.js';
+import { signInWithEmailAndPassword, signOut, onAuthStateChanged, collection, getDocs, getDoc, doc,
+         setDoc, deleteDoc, writeBatch } from '../fb.js';
+
+const $ = (id) => document.getElementById(id);
+const fb = setup();
+let reviews = [];
+let newImages = null; // 새로 고른 사진(dataURL 목록)
+
+$('cat').innerHTML = CATEGORIES.map((c) => `<option value="${c.key}">${esc(c.label)}</option>`).join('');
+
+// 사진을 긴 변 1400px JPEG로 줄여 한 장 700KB 아래로 맞춥니다 (Firestore 문서 한도 1MB)
+async function shrink(file) {
+  const bmp = await createImageBitmap(file);
+  for (const [max, q] of [[1400, 0.8], [1200, 0.7], [1000, 0.65], [800, 0.6]]) {
+    const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', q);
+    if (url.length < 950000) return url;
+  }
+  throw new Error('사진이 너무 큽니다');
+}
+
+$('files').addEventListener('change', async () => {
+  $('emsg').textContent = '사진 줄이는 중…';
+  try {
+    newImages = await Promise.all([...$('files').files].map(shrink));
+    $('thumbs').innerHTML = newImages.map((u) => `<img src="${u}">`).join('');
+    $('emsg').textContent = '';
+  } catch (e) { $('emsg').textContent = e.message; newImages = null; }
+});
+
+function fill(r) {
+  $('rid').value = r ? r.id : '';
+  $('cat').value = r ? r.cat : 'tinnitus';
+  $('date').value = r ? r.date : new Date().toISOString().slice(0, 10);
+  $('pub').value = r && r.published === false ? '0' : '1';
+  $('title').value = r ? r.title : '';
+  $('summary').value = r ? r.summary || '' : '';
+  $('quote').value = r ? r.quote || '' : '';
+  $('blog').value = r ? r.blogUrl || '' : '';
+  $('files').value = ''; newImages = null; $('thumbs').innerHTML = '';
+  $('ftitle').textContent = r ? '후기 고치기' : '후기 새로 올리기';
+  if (r && r.imageCount) {
+    Promise.all(Array.from({ length: r.imageCount }, (_, i) => getDoc(doc(fb.db, 'reviewImages', `${r.id}_${i + 1}`))))
+      .then((ds) => { $('thumbs').innerHTML = ds.filter((d) => d.exists()).map((d) => `<img src="${d.data().data}">`).join(''); });
+  }
+  window.scrollTo(0, 0);
+}
+
+async function load() {
+  const snap = await getDocs(collection(fb.db, 'reviews'));
+  reviews = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  $('cnt').textContent = `${reviews.length}편`;
+  $('rows').innerHTML = reviews.map((r) => `<tr>
+    <td>${esc(r.date)}</td><td>${esc(catLabel(r.cat))}</td><td>${esc(r.title)}</td><td>${r.imageCount || 0}장</td>
+    <td>${r.published === false ? '숨김' : '공개'}</td>
+    <td><button data-e="${esc(r.id)}">고치기</button> <button class="del" data-d="${esc(r.id)}">지우기</button></td></tr>`).join('');
+  const ms = await getDocs(collection(fb.db, 'members'));
+  const list = ms.docs.map((d) => d.data()).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  $('mcnt').textContent = `${list.length}명`;
+  $('members').innerHTML = list.map((m) => `<tr><td>${esc(m.name)}</td><td>${m.createdAt ? new Date(m.createdAt.seconds * 1000).toLocaleDateString('ko-KR') : ''}</td></tr>`).join('');
+}
+
+async function saveImages(id, oldCount, imgs) {
+  const b = writeBatch(fb.db);
+  imgs.forEach((u, i) => b.set(doc(fb.db, 'reviewImages', `${id}_${i + 1}`), { review: id, data: u }));
+  for (let i = imgs.length + 1; i <= oldCount; i++) b.delete(doc(fb.db, 'reviewImages', `${id}_${i}`));
+  await b.commit();
+}
+
+$('ef').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('save').disabled = true; $('emsg').textContent = '저장 중…';
+  try {
+    const id = $('rid').value || ('r' + Date.now().toString(36));
+    const old = reviews.find((r) => r.id === id);
+    const data = {
+      cat: $('cat').value, date: $('date').value, published: $('pub').value === '1',
+      title: $('title').value.trim(), summary: $('summary').value.trim(), quote: $('quote').value.trim(),
+      blogUrl: $('blog').value.trim(), imageCount: newImages ? newImages.length : (old?.imageCount || 0),
+    };
+    if (newImages) await saveImages(id, old?.imageCount || 0, newImages);
+    await setDoc(doc(fb.db, 'reviews', id), data);
+    $('emsg').textContent = '저장했습니다.';
+    fill(null); await load();
+  } catch (e) { $('emsg').textContent = '저장하지 못했습니다: ' + (e.code || e.message); }
+  $('save').disabled = false;
+});
+$('reset').addEventListener('click', () => fill(null));
+
+$('rows').addEventListener('click', async (ev) => {
+  const e = ev.target.closest('[data-e]'), d = ev.target.closest('[data-d]');
+  if (e) fill(reviews.find((r) => r.id === e.dataset.e));
+  if (d) {
+    const r = reviews.find((x) => x.id === d.dataset.d);
+    if (!confirm(`"${r.title}" 후기를 지울까요? 사진도 함께 지워집니다.`)) return;
+    await saveImages(r.id, r.imageCount || 0, []);
+    await deleteDoc(doc(fb.db, 'reviews', r.id));
+    await load();
+  }
+});
+
+$('imp').addEventListener('click', async () => {
+  const f = $('json').files[0]; if (!f) return ($('imsg').textContent = '파일을 먼저 골라 주세요.');
+  try {
+    const items = JSON.parse(await f.text());
+    const b = writeBatch(fb.db);
+    for (const it of items) {
+      const { id, ...rest } = it;
+      const old = reviews.find((r) => r.id === id);
+      b.set(doc(fb.db, 'reviews', id), { published: true, imageCount: old?.imageCount || 0, ...rest });
+    }
+    await b.commit();
+    $('imsg').textContent = `${items.length}편을 불러왔습니다.`;
+    await load();
+  } catch (e) { $('imsg').textContent = '불러오지 못했습니다: ' + (e.code || e.message); }
+});
+
+$('lf').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try { await signInWithEmailAndPassword(fb.auth, $('em').value.trim(), $('pw').value); }
+  catch (e) { $('lmsg').textContent = '들어가지 못했습니다 (' + e.code + ')'; }
+});
+$('out').addEventListener('click', () => signOut(fb.auth));
+
+if (!fb) {
+  document.querySelector('main').insertAdjacentHTML('beforeend', '<p class="box">Firebase 설정값이 아직 없습니다. site.config.json의 reviewsFirebase를 채워 주세요.</p>');
+} else {
+  onAuthStateChanged(fb.auth, async (user) => {
+    $('login').hidden = !!user; $('app').hidden = !user; $('out').hidden = !user;
+    $('me').textContent = user ? `${user.email} · UID ${user.uid}` : '';
+    if (!user) return;
+    try { fill(null); await load(); }
+    catch (e) { $('app').hidden = true; $('lmsg').textContent = '관리자 권한이 없습니다. Firestore 규칙의 관리자 UID를 확인해 주세요. (' + (e.code || e.message) + ')'; $('login').hidden = false; }
+  });
+}
+</script>
+</body>
+</html>

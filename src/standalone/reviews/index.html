@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>치료후기 (회원 전용) - 구월경희한의원</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1f4d3a">
+<style>
+:root{--green:#1f4d3a;--green-d:#153628;--soft-bg:#eef4f0;--ink:#1d2320;--sub:#4f5a55;--faint:#8b9692;--line:#dde3df;--warn:#b4513d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);background:#f6f8f7;font-size:16px;line-height:1.6;word-break:keep-all}
+a{color:var(--green)}
+header.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:12px}
+header.top .logo{font-weight:800;color:var(--green);text-decoration:none;font-size:17px;margin-right:auto}
+header.top .who{font-size:14px;color:var(--sub)}
+header.top button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;font:inherit;font-size:14px;cursor:pointer}
+main{max-width:880px;margin:0 auto;padding:22px 18px 60px}
+h1{font-size:26px;line-height:1.3;margin-bottom:6px}
+.lead{color:var(--sub);margin-bottom:20px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px 22px;max-width:440px;margin:10px auto}
+.panel h2{font-size:20px;margin-bottom:4px}
+.panel .hint{font-size:14px;color:var(--sub);margin-bottom:16px}
+.panel label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 5px}
+.panel input[type=text],.panel input[type=password]{width:100%;font:inherit;font-size:17px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px}
+.panel input:focus{outline:none;border-color:var(--green)}
+.agree{margin-top:14px;font-size:13.5px;color:var(--sub);background:var(--soft-bg);border-radius:10px;padding:10px 12px}
+.agree label{display:flex;gap:8px;align-items:flex-start;font-weight:700;color:var(--ink);font-size:14.5px;cursor:pointer}
+.agree input{width:19px;height:19px;margin-top:3px;flex:none;accent-color:var(--green)}
+.agree ul{margin:6px 0 0 27px}
+.btn{display:block;width:100%;margin-top:16px;background:var(--green);color:#fff;border:0;border-radius:10px;padding:13px;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:default}
+.msg{margin-top:12px;font-size:14.5px;color:var(--warn);min-height:1em}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+.tabs button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:15px;font-weight:700;color:var(--sub);cursor:pointer}
+.tabs button.on{background:var(--green);border-color:var(--green);color:#fff}
+.tabs button span{font-weight:500;margin-left:3px;opacity:.8}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;margin-bottom:14px}
+.card .meta{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--faint);margin-bottom:6px}
+.card .cat{background:var(--soft-bg);color:var(--green);font-weight:800;border-radius:6px;padding:1px 8px}
+.card h3{font-size:18.5px;line-height:1.4;margin-bottom:8px}
+.card .body p{margin-bottom:8px;color:#2b332f}
+.card blockquote{border-left:4px solid var(--green);background:#f7faf8;padding:10px 14px;margin:6px 0 10px;border-radius:0 8px 8px 0}
+.card blockquote p{margin-bottom:6px}
+.card .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.card .acts button,.card .acts a{border:1.5px solid var(--green);background:#fff;color:var(--green);border-radius:8px;padding:6px 12px;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;text-decoration:none}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px}
+.imgs img{width:100%;border:1px solid var(--line);border-radius:8px;cursor:zoom-in;background:#fafafa}
+.empty,.wait{text-align:center;color:var(--sub);padding:40px 0}
+.note{font-size:13px;color:var(--faint);margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}
+.zoom img{max-width:96vw;max-height:94vh}
+.zoom.on{display:flex}
+.cta{background:var(--green);color:#fff;border-radius:14px;padding:18px;margin-top:22px;text-align:center}
+.cta a{color:#fff;font-weight:800}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="/">구월경희한의원</a>
+  <span class="who" id="who" hidden></span>
+  <button id="logout" hidden>로그아웃</button>
+</div></header>
+
+<main>
+  <h1>치료후기</h1>
+  <p class="lead">환자분들이 직접 써 주신 자필 치료후기입니다. 이름과 비밀번호만 넣으면 바로 보실 수 있어요.</p>
+
+  <div id="wait" class="wait">불러오는 중…</div>
+
+  <section id="gate" class="panel" hidden>
+    <h2>이름과 비밀번호를 넣어 주세요</h2>
+    <p class="hint">처음이시면 그대로 가입되고, 다음부터는 같은 이름·비밀번호로 들어오시면 됩니다.</p>
+    <form id="form" autocomplete="on">
+      <label class="f" for="name">이름</label>
+      <input type="text" id="name" maxlength="10" autocomplete="username" required>
+      <label class="f" for="pw">비밀번호 (6자 이상)</label>
+      <input type="password" id="pw" minlength="6" autocomplete="current-password" required>
+      <div class="agree">
+        <label><input type="checkbox" id="agree"> 개인정보 수집·이용에 동의합니다 (처음 가입할 때 필요)</label>
+        <ul>
+          <li>모으는 것: 이름, 비밀번호(암호화되어 저장)</li>
+          <li>쓰는 곳: 치료후기 열람 회원 확인</li>
+          <li>보관 기간: 회원 탈퇴 때까지 (아래 '회원 탈퇴'로 언제든 지울 수 있습니다)</li>
+        </ul>
+      </div>
+      <button class="btn" id="go" type="submit">치료후기 보기</button>
+      <p class="msg" id="msg"></p>
+    </form>
+  </section>
+
+  <section id="list" hidden>
+    <div class="tabs" id="tabs"></div>
+    <div id="cards"></div>
+    <div class="cta">진료 상담이 필요하시면 <a href="/">홈페이지</a>에서 예약 방법을 확인해 주세요.</div>
+    <p class="note">환자분이 동의하신 후기만 올립니다. 성함은 가리고 올리며, 환자분이 실명 공개를 원하신 경우에만 그대로 둡니다. 치료 경과는 사람마다 다릅니다.<br>
+      <a href="#" id="leave">회원 탈퇴</a></p>
+  </section>
+</main>
+
+<div class="zoom" id="zoom"><img alt=""></div>
+
+<script type="module">
+import { CATEGORIES, catLabel, nameToEmail, setup, esc, paras } from './common.js';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, deleteUser,
+         collection, getDocs, getDoc, doc, setDoc, deleteDoc, serverTimestamp } from './fb.js';
+
+const $ = (id) => document.getElementById(id);
+const fb = setup();
+let reviews = [];
+let current = 'all';
+
+function show(which) {
+  for (const id of ['wait', 'gate', 'list']) $(id).hidden = id !== which;
+}
+
+function render() {
+  const counts = {};
+  for (const r of reviews) counts[r.cat] = (counts[r.cat] || 0) + 1;
+  const tabs = [{ key: 'all', label: '전체', n: reviews.length }]
+    .concat(CATEGORIES.filter((c) => counts[c.key]).map((c) => ({ ...c, n: counts[c.key] })));
+  $('tabs').innerHTML = tabs.map((t) =>
+    `<button data-k="${t.key}" class="${t.key === current ? 'on' : ''}">${esc(t.label)}<span>${t.n}</span></button>`).join('');
+  const shown = reviews.filter((r) => current === 'all' || r.cat === current);
+  $('cards').innerHTML = shown.length ? shown.map((r) => `
+    <article class="card" data-id="${esc(r.id)}">
+      <div class="meta"><span class="cat">${esc(catLabel(r.cat))}</span><span>${esc((r.date || '').replace(/-/g, '.'))}</span></div>
+      <h3>${esc(r.title)}</h3>
+      <div class="body">${paras(r.summary)}</div>
+      ${r.quote ? `<blockquote>${paras(r.quote)}</blockquote>` : ''}
+      <div class="imgs" hidden></div>
+      <div class="acts">
+        ${r.imageCount ? `<button data-img="${esc(r.id)}" data-n="${r.imageCount}">자필 후기 보기 (${r.imageCount}장)</button>` : ''}
+        ${r.blogUrl ? `<a href="${esc(r.blogUrl)}" target="_blank" rel="noopener">원장 블로그 글</a>` : ''}
+      </div>
+    </article>`).join('') : '<p class="empty">아직 올라온 후기가 없습니다.</p>';
+}
+
+async function loadImages(btn) {
+  const card = btn.closest('.card');
+  const box = card.querySelector('.imgs');
+  if (!box.hidden) { box.hidden = true; return; }
+  box.hidden = false;
+  if (box.dataset.loaded) return;
+  box.textContent = '사진 불러오는 중…';
+  const id = btn.dataset.img, n = +btn.dataset.n;
+  try {
+    const shots = fb ? await Promise.all(Array.from({ length: n }, (_, i) => getDoc(doc(fb.db, 'reviewImages', `${id}_${i + 1}`))))
+                       .then((ds) => ds.filter((d) => d.exists()).map((d) => d.data().data))
+                     : (window.__DEMO_IMAGES || {})[id] || [];
+    box.innerHTML = shots.map((src, i) => `<img src="${esc(src)}" alt="자필 후기 ${i + 1}" loading="lazy">`).join('');
+    box.dataset.loaded = '1';
+  } catch (e) {
+    box.textContent = '사진을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.';
+  }
+}
+
+async function loadReviews() {
+  show('wait');
+  if (fb) {
+    const snap = await getDocs(collection(fb.db, 'reviews'));
+    reviews = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => r.published !== false);
+  } else {
+    reviews = window.__DEMO_REVIEWS || [];
+  }
+  reviews.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  render();
+  show('list');
+}
+
+function errText(code) {
+  if (code === 'auth/too-many-requests') return '시도가 너무 많아 잠시 막혔습니다. 몇 분 뒤 다시 해 주세요.';
+  if (code === 'auth/network-request-failed') return '인터넷 연결을 확인해 주세요.';
+  return '잠시 문제가 생겼습니다. 다시 해 주세요. (' + code + ')';
+}
+
+$('form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const name = $('name').value.trim(), pw = $('pw').value;
+  $('msg').textContent = '';
+  if (!name) return ($('msg').textContent = '이름을 넣어 주세요.');
+  if (pw.length < 6) return ($('msg').textContent = '비밀번호는 6자 이상으로 해 주세요.');
+  if (!fb) return ($('msg').textContent = '회원 기능을 준비하고 있습니다. 조금만 기다려 주세요.');
+  $('go').disabled = true;
+  const email = nameToEmail(name);
+  try {
+    await signInWithEmailAndPassword(fb.auth, email, pw);
+  } catch (e) {
+    if (e.code !== 'auth/invalid-credential' && e.code !== 'auth/user-not-found' && e.code !== 'auth/wrong-password') {
+      $('msg').textContent = errText(e.code); $('go').disabled = false; return;
+    }
+    // 처음 오신 분: 가입
+    if (!$('agree').checked) {
+      $('msg').textContent = '처음 오셨다면 개인정보 수집·이용 동의에 체크해 주세요. 이미 가입하셨다면 비밀번호를 다시 확인해 주세요.';
+      $('go').disabled = false; return;
+    }
+    try {
+      const cred = await createUserWithEmailAndPassword(fb.auth, email, pw);
+      await setDoc(doc(fb.db, 'members', cred.user.uid), { name, agreed: true, createdAt: serverTimestamp() });
+    } catch (e2) {
+      $('msg').textContent = e2.code === 'auth/email-already-in-use'
+        ? '이미 가입된 이름입니다. 비밀번호가 맞지 않아요. 처음이시면 이름 뒤에 숫자를 붙여 주세요 (예: 홍길동2).'
+        : errText(e2.code);
+      $('go').disabled = false; return;
+    }
+  }
+  $('go').disabled = false;
+});
+
+$('tabs').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  current = b.dataset.k; render();
+});
+$('cards').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-img]'); if (b) return loadImages(b);
+  const img = ev.target.closest('.imgs img');
+  if (img) { $('zoom').querySelector('img').src = img.src; $('zoom').classList.add('on'); }
+});
+$('zoom').addEventListener('click', () => $('zoom').classList.remove('on'));
+$('logout').addEventListener('click', () => fb && signOut(fb.auth));
+$('leave').addEventListener('click', async (ev) => {
+  ev.preventDefault();
+  if (!fb || !fb.auth.currentUser) return;
+  if (!confirm('회원 탈퇴하면 이름과 비밀번호가 지워지고 후기를 보려면 다시 가입해야 합니다. 탈퇴할까요?')) return;
+  const user = fb.auth.currentUser;
+  try {
+    await deleteDoc(doc(fb.db, 'members', user.uid));
+    await deleteUser(user);
+    alert('탈퇴했습니다.');
+  } catch (e) {
+    alert(e.code === 'auth/requires-recent-login' ? '안전을 위해 로그아웃 뒤 다시 들어와서 탈퇴해 주세요.' : errText(e.code));
+  }
+});
+
+if (fb) {
+  onAuthStateChanged(fb.auth, async (user) => {
+    $('who').hidden = $('logout').hidden = !user;
+    if (!user) { show('gate'); return; }
+    const m = await getDoc(doc(fb.db, 'members', user.uid)).catch(() => null);
+    $('who').textContent = ((m && m.exists() && m.data().name) || '회원') + '님';
+    try { await loadReviews(); }
+    catch (e) { show('gate'); $('msg').textContent = errText(e.code || 'load'); }
+  });
+} else if (window.__DEMO_REVIEWS) {
+  loadReviews();
+} else {
+  show('gate');
+}
+</script>
+</body>
+</html>

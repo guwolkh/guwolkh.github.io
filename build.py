@@ -607,6 +607,11 @@ def main():
     # 따로 만든 단독 페이지(예: 모바일 문진 /munjin/)는 그대로 복사
     if (SRC / "standalone").exists():
         shutil.copytree(SRC / "standalone", DIST, dirs_exist_ok=True)
+    # 치료후기(회원 전용, /reviews/)의 Firebase 설정값 (공개돼도 되는 값, 보안은 Firestore 규칙이 지킴)
+    if cfg.get("reviewsFirebase") and (DIST / "reviews").exists():
+        (DIST / "reviews" / "firebase-config.js").write_text(
+            "export const firebaseConfig = " + json.dumps(cfg["reviewsFirebase"], ensure_ascii=False) + ";\n",
+            encoding="utf-8")
 
     outputs = {}  # 경로 -> html
 
