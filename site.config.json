@@ -199,7 +199,12 @@
     }
   ],
   "_치료후기_안내": "치료후기 회원 전용 페이지(/reviews/, 관리 화면 /reviews/admin/)의 Firebase 웹 앱 설정값. Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)에서 복사한 apiKey·authDomain·projectId·appId를 넣습니다. 공개돼도 되는 값이고 후기 내용은 저장소가 아니라 Firebase에 있어 로그인한 회원만 읽습니다. 비워 두면 페이지에 '준비 중'이 나옵니다.",
-  "reviewsFirebase": null,
+  "reviewsFirebase": {
+    "apiKey": "AIzaSyAuM3cvLT05qkn_7M0TYQtElAeAwtHT0Aw",
+    "authDomain": "guwolkh-reviews.firebaseapp.com",
+    "projectId": "guwolkh-reviews",
+    "appId": "1:1043846004973:web:275560862016fe72500ce4"
+  },
   "_페이지_안내": "하위 페이지(질환·원장·FAQ). 본문은 src/pages/<slug>.html, 자주 묻는 질문·관련 글은 여기서 고칩니다. 효과 수치·완치·'전문' 같은 표현은 넣지 않습니다.",
   "pages": [
     {

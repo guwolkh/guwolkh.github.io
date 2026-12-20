@@ -110,6 +110,7 @@ const $ = (id) => document.getElementById(id);
 const fb = setup();
 let reviews = [];
 let current = 'all';
+let joinedName = ''; // 막 가입한 분 이름 (회원 정보 저장 전에 화면이 먼저 바뀔 수 있어서)
 
 function show(which) {
   for (const id of ['wait', 'gate', 'list']) $(id).hidden = id !== which;
@@ -195,6 +196,7 @@ $('form').addEventListener('submit', async (ev) => {
       $('msg').textContent = '처음 오셨다면 개인정보 수집·이용 동의에 체크해 주세요. 이미 가입하셨다면 비밀번호를 다시 확인해 주세요.';
       $('go').disabled = false; return;
     }
+    joinedName = name;
     try {
       const cred = await createUserWithEmailAndPassword(fb.auth, email, pw);
       await setDoc(doc(fb.db, 'members', cred.user.uid), { name, agreed: true, createdAt: serverTimestamp() });
@@ -238,7 +240,7 @@ if (fb) {
     $('who').hidden = $('logout').hidden = !user;
     if (!user) { show('gate'); return; }
     const m = await getDoc(doc(fb.db, 'members', user.uid)).catch(() => null);
-    $('who').textContent = ((m && m.exists() && m.data().name) || '회원') + '님';
+    $('who').textContent = ((m && m.exists() && m.data().name) || joinedName || '회원') + '님';
     try { await loadReviews(); }
     catch (e) { show('gate'); $('msg').textContent = errText(e.code || 'load'); }
   });

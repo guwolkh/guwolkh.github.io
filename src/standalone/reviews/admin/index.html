@@ -73,8 +73,17 @@ th{background:var(--soft)}
   <h2>한꺼번에 불러오기</h2>
   <section class="box">
     <p class="small">준비해 드린 JSON 파일(예: 블로그 자필후기 목록)을 고르면 같은 id는 덮어쓰고 새 id는 추가합니다. 사진은 들어가지 않습니다.</p>
-    <input type="file" id="json" accept=".json,application/json"> <button type="button" id="imp">불러오기</button>
+    <input type="file" id="json" accept=".json,application/json"> 또는 아래에 붙여 넣기
+    <textarea id="jsontext" style="min-height:60px" placeholder="[ { &quot;id&quot;: &quot;b13&quot;, ... } ]"></textarea>
+    <p><button type="button" id="imp">불러오기</button></p>
     <p class="msg" id="imsg"></p>
+  </section>
+
+  <h2>사진 한꺼번에 올리기</h2>
+  <section class="box">
+    <p class="small">파일 이름을 <b>후기id_번호.jpg</b>로 맞춘 사진을 여러 장 고르면(예: b13_1.jpg, b18_1.jpg, b18_2.jpg) 이름에 맞는 후기에 붙입니다. 같은 후기의 기존 사진은 바뀝니다. 성함은 먼저 가려 주세요.</p>
+    <input type="file" id="bulk" accept="image/*" multiple> <button type="button" id="bulkgo">올리기</button>
+    <p class="msg" id="bmsg"></p>
   </section>
 
   <h2>가입한 회원 <span class="small" id="mcnt"></span></h2>
@@ -189,9 +198,11 @@ $('rows').addEventListener('click', async (ev) => {
 });
 
 $('imp').addEventListener('click', async () => {
-  const f = $('json').files[0]; if (!f) return ($('imsg').textContent = '파일을 먼저 골라 주세요.');
+  const f = $('json').files[0];
+  const text = f ? await f.text() : $('jsontext').value.trim();
+  if (!text) return ($('imsg').textContent = '파일을 고르거나 내용을 붙여 넣어 주세요.');
   try {
-    const items = JSON.parse(await f.text());
+    const items = JSON.parse(text);
     const b = writeBatch(fb.db);
     for (const it of items) {
       const { id, ...rest } = it;
@@ -202,6 +213,32 @@ $('imp').addEventListener('click', async () => {
     $('imsg').textContent = `${items.length}편을 불러왔습니다.`;
     await load();
   } catch (e) { $('imsg').textContent = '불러오지 못했습니다: ' + (e.code || e.message); }
+});
+
+$('bulkgo').addEventListener('click', async () => {
+  const files = [...$('bulk').files];
+  if (!files.length) return ($('bmsg').textContent = '사진을 먼저 골라 주세요.');
+  const groups = {}, skipped = [];
+  for (const f of files) {
+    const m = f.name.match(/^(.+)_(\d+)\.(jpe?g|png|webp)$/i);
+    if (!m || !reviews.find((r) => r.id === m[1])) { skipped.push(f.name); continue; }
+    (groups[m[1]] ||= []).push([+m[2], f]);
+  }
+  let done = 0;
+  try {
+    for (const [id, list] of Object.entries(groups)) {
+      $('bmsg').textContent = `올리는 중… ${done}/${Object.keys(groups).length}`;
+      list.sort((a, b) => a[0] - b[0]);
+      const imgs = [];
+      for (const [, f] of list) imgs.push(await shrink(f));
+      const old = reviews.find((r) => r.id === id);
+      await saveImages(id, old.imageCount || 0, imgs);
+      await setDoc(doc(fb.db, 'reviews', id), { ...Object.fromEntries(Object.entries(old).filter(([k]) => k !== 'id')), imageCount: imgs.length });
+      done++;
+    }
+    $('bmsg').textContent = `후기 ${done}편에 사진을 올렸습니다.` + (skipped.length ? ` 맞는 후기가 없어 건너뛴 파일: ${skipped.join(', ')}` : '');
+    await load();
+  } catch (e) { $('bmsg').textContent = '올리지 못했습니다: ' + (e.code || e.message); }
 });
 
 $('lf').addEventListener('submit', async (ev) => {
