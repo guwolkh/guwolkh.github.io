@@ -260,6 +260,8 @@ def build_context(cfg):
 def nav_links(cfg, current):
     items = [(f'/{pg["slug"]}/', pg["nav"], pg["slug"]) for pg in cfg.get("pages", [])
              if pg.get("nav") and not pg.get("hideNav")]
+    if cfg.get("reviewsFirebase"):
+        items.append(("/reviews/", "치료후기", None))  # 회원 전용 페이지(src/standalone/reviews)
     items.append(("/#visit", "오시는 길", None))
     out = []
     for href, label, slug in items:
@@ -269,8 +271,11 @@ def nav_links(cfg, current):
 
 
 def footer_links(cfg):
-    return "".join(f'<a href="/{e(pg["slug"])}/">{e(pg["nav"])}</a>'
-                      for pg in cfg.get("pages", []) if pg.get("nav") and (not pg.get("hideNav") or pg.get("footer")))
+    links = "".join(f'<a href="/{e(pg["slug"])}/">{e(pg["nav"])}</a>'
+                    for pg in cfg.get("pages", []) if pg.get("nav") and (not pg.get("hideNav") or pg.get("footer")))
+    if cfg.get("reviewsFirebase"):
+        links += '<a href="/reviews/">치료후기</a>'
+    return links
 
 
 def render_faq_list(items):
