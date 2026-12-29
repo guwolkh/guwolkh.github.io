@@ -166,6 +166,10 @@ def clinic_jsonld(cfg):
                                cfg.get("tiktokUrl"), cfg.get("naverPlaceUrl"), cfg.get("googleMapsUrl"),
                                kakao_channel(cfg)) if u],
     }
+    if cfg.get("alternateName"):
+        data["alternateName"] = cfg["alternateName"]
+    if cfg.get("home", {}).get("description"):
+        data["description"] = cfg["home"]["description"]
     if cfg.get("geo"):
         data["geo"] = {"@type": "GeoCoordinates", "latitude": cfg["geo"]["latitude"],
                        "longitude": cfg["geo"]["longitude"]}

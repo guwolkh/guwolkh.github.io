@@ -1,6 +1,8 @@
 {
   "_안내": "한의원 정보는 이 파일 한 곳에서만 고칩니다. 값을 비워 두면(\"\") 해당 버튼은 '준비 중'으로 표시됩니다. 고친 뒤 python build.py 를 실행하면 dist 폴더에 반영됩니다.",
   "name": "구월경희한의원",
+  "_영문이름_안내": "AI 답·구조화 데이터에 쓰는 영어 이름입니다. 원장님 확인 필요(2026-12-29 초안).",
+  "alternateName": "Guwol Kyunghee Korean Medicine Clinic",
   "siteUrl": "https://guwolkh.com",
   "home": {
     "_안내": "홈 화면의 검색 제목·설명입니다.",
